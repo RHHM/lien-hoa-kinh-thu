@@ -19,11 +19,10 @@ import pypdf
 from pypdf import PageObject, Transformation
 
 sys.path.insert(0, str(Path(__file__).parent))
-from scene import scene, PALETTES  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs"
-SITE = "Liên Hoa Kinh Thư"
+SITE = "Pháp Thí Lưu Thông"
 
 T = {
     "vi": dict(
@@ -32,7 +31,7 @@ T = {
         lead="Đọc trọn bộ kinh ngay trên trang, hoặc tải bản PDF in sẵn để in tặng ông bà, cha mẹ và người thân.",
         lead2="Pure Land scriptures, free to read online and to print for loved ones.",
         see_books="Xem kinh sách", books_eyebrow="Kinh sách", books_h2="Pháp thí gieo duyên",
-        read_online="Đọc trực tuyến", pdf_a5="Tải PDF khổ A5", pdf_a4="Tải PDF A4 chữ lớn",
+        read_online="Đọc trực tuyến", pdf_a5="Tải PDF khổ A5", pdf_a4="Tải PDF A4 chữ lớn", pdf_a6="Tải PDF A6 bỏ túi",
         free_note="Chia sẻ miễn phí. Xin không sử dụng vào mục đích kinh doanh.",
         soon="Sắp ra mắt", soon_note="Những cuốn kinh sách tiếp theo sẽ được thêm vào đây.",
         print_h2="Cách in kinh sách", print_eyebrow="Hướng dẫn in",
@@ -50,7 +49,7 @@ T = {
         lead="Read each book in full right here, or download a print-ready PDF to print for parents, grandparents and friends.",
         lead2="Kinh sách Tịnh Độ, ấn tống lưu thông.",
         see_books="See the books", books_eyebrow="Books", books_h2="A gift of the Dharma",
-        read_online="Read online", pdf_a5="Download A5 PDF", pdf_a4="Download A4 large print",
+        read_online="Read online", pdf_a5="Download A5 PDF", pdf_a4="Download A4 large print", pdf_a6="Download A6 pocket size",
         free_note="Shared free of charge. Please do not use it for profit.",
         soon="Coming soon", soon_note="More books will be added here.",
         print_h2="How to print a book", print_eyebrow="Printing",
@@ -278,6 +277,12 @@ def make_pdfs(bdir, slug, outdir, cover_pages=None, images=None):
     dst5 = outdir / f"{slug}-A5.pdf"
     shutil.copy(a5, dst5)
     r = pypdf.PdfReader(str(a5))
+    dst4 = outdir / f"{slug}-A4-chu-lon.pdf"
+    given4 = bdir / "print-A4.pdf"
+    if given4.exists():
+        # A large-print A4 PDF made by hand is used as it is.
+        shutil.copy(given4, dst4)
+        return dst5.name, dst4.name, len(r.pages), dst5.stat().st_size, dst4.stat().st_size
     w0 = float(r.pages[0].mediabox.width)
     A4W, A4H = 595.2756, 841.8898
     s = A4W / w0
@@ -287,7 +292,6 @@ def make_pdfs(bdir, slug, outdir, cover_pages=None, images=None):
         n.merge_transformed_page(p, Transformation().scale(s, s))
         w.add_page(n)
     w.compress_identical_objects()
-    dst4 = outdir / f"{slug}-A4-chu-lon.pdf"
     with open(dst4, "wb") as f:
         w.write(f)
     return dst5.name, dst4.name, len(r.pages), dst5.stat().st_size, dst4.stat().st_size
@@ -336,7 +340,7 @@ def shell(t, rel, home_rel, other_href, active, books, content):
                      f'<span class="side-card-text"><strong>{e(ftitle)}</strong><small>{t["side_card"]}</small></span></a>')
     nav = (item("home", home_rel, "home", t["home"]) + item("books", f"{home_rel}#books", "book", t["books"])
            + item("read", read_href, "read", t["read"]) + item("print", f"{home_rel}#print", "print", t["printing"]))
-    brand = f'<a class="brand" href="{home_rel}">{LOTUS}<span class="brand-name">Liên Hoa<em>Kinh Thư</em></span></a>'
+    brand = f'<a class="brand" href="{home_rel}">{LOTUS}<span class="brand-name">Pháp Thí<em>Lưu Thông</em></span></a>'
     tabs = (item("home", home_rel, "home", t["home"]) + item("books", f"{home_rel}#books", "book", t["books"])
             + item("read", read_href, "read", t["read_short"], " tab-main") + item("print", f"{home_rel}#print", "print", t["print_short"])
             + f'<a class="nav-item" href="{other_href}" lang="{t["other_code"]}">{icon("globe")}<span>{t["other_lang"]}</span></a>')
@@ -363,6 +367,13 @@ def fmt_mb(n):
     return f"{n / 1048576:.1f} MB"
 
 
+def a6_link(t, b, rel):
+    if not b.get("pdf_a6"):
+        return ""
+    return (f'<a class="link-btn" href="{rel}tai-ve/{b["pdf_a6"]}" download>{icon("download", 20)}'
+            f'{t["pdf_a6"]} <small>{b["size_a6"]}</small></a>')
+
+
 def section_head(label, hid=None, extra=""):
     idattr = f' id="{hid}"' if hid else ""
     return f'<div class="sec-head"><h2{idattr}>{label}</h2>{extra}</div>'
@@ -372,11 +383,8 @@ def section_head(label, hid=None, extra=""):
 
 def home_page(t, books, rel):
     vi = t["lang"] == "vi"
-    svg = scene(PALETTES["dawn"])
-    if not vi:
-        svg = svg.replace(PALETTES["dawn"]["label"], "The Western Pure Land at dawn: Amitabha Buddha on a lotus throne above the seven-jewel pond, with jewel trees, palaces, cranes and falling flowers")
-    else:
-        svg = svg.replace(PALETTES["dawn"]["label"], "Cõi Tây Phương Cực Lạc lúc bình minh: Đức Phật A-di-đà ngự trên tòa sen giữa ao thất bảo, cây báu, lầu các, chim hạc và hoa trời rơi")
+    alt = ("Tây Phương Tam Thánh: Đức Phật A-di-đà, Bồ-tát Quán Thế Âm và Bồ-tát Đại Thế Chí" if vi
+           else "The Three Sages of the West: Amitabha Buddha with Avalokitesvara and Mahasthamaprapta Bodhisattvas")
     other = "en/" if vi else "../"
     cards = []
     for b in books:
@@ -395,14 +403,14 @@ def home_page(t, books, rel):
 <a class="btn" href="{bhref}#doc">{icon('read', 20)}{t['read_online']}</a>
 <span class="dl">
 <a class="link-btn" href="{rel}tai-ve/{b['pdf_a5']}" download>{icon('download', 20)}{t['pdf_a5']} <small>{b['size_a5']}</small></a>
-<a class="link-btn" href="{rel}tai-ve/{b['pdf_a4']}" download>{icon('download', 20)}{t['pdf_a4']} <small>{b['size_a4']}</small></a>
+<a class="link-btn" href="{rel}tai-ve/{b['pdf_a4']}" download>{icon('download', 20)}{t['pdf_a4']} <small>{b['size_a4']}</small></a>{a6_link(t, b, rel)}
 </span>
 </div>
 <p class="note">{t['free_note']}</p>
 </div>
 </article>""")
     content = f"""<section class="banner" aria-labelledby="hero-h">
-<div class="banner-art">{svg}</div>
+<div class="banner-art"><img src="{rel}static/banner.jpg" alt="{alt}" width="1152" height="864"></div>
 <div class="banner-text">
 <p class="kicker">{t['eyebrow']}</p>
 <h1 id="hero-h">{t['h1']}</h1>
@@ -509,7 +517,7 @@ def reader_page(t, b, sections, rel, home_rel, other_href, books, translated=Fal
 <a class="btn" href="#doc">{icon('read', 20)}{t['read_online']}</a>
 <span class="dl">
 <a class="link-btn" href="{rel}tai-ve/{b['pdf_a5']}" download>{icon('download', 20)}{t['pdf_a5']} <small>{b['pages']} {t['pages']} · {b['size_a5']}</small></a>
-<a class="link-btn" href="{rel}tai-ve/{b['pdf_a4']}" download>{icon('download', 20)}{t['pdf_a4']} <small>{b['size_a4']}</small></a>
+<a class="link-btn" href="{rel}tai-ve/{b['pdf_a4']}" download>{icon('download', 20)}{t['pdf_a4']} <small>{b['size_a4']}</small></a>{a6_link(t, b, rel)}
 </span>
 </div>
 </div>
@@ -542,6 +550,11 @@ def main():
         sections, images = parse_book(bdir / "book.docx", set(b.get("skip_images", [])))
         a5, a4, pages, s5, s4 = make_pdfs(bdir, b["slug"], OUT / "tai-ve", b.get("cover_pages"), images)
         b.update(pdf_a5=a5, pdf_a4=a4, pages=pages, size_a5=fmt_mb(s5), size_a4=fmt_mb(s4))
+        a6 = bdir / "print-A6.pdf"
+        if a6.exists():
+            dst6 = OUT / "tai-ve" / f"{b['slug']}-A6-bo-tui.pdf"
+            shutil.copy(a6, dst6)
+            b.update(pdf_a6=dst6.name, size_a6=fmt_mb(dst6.stat().st_size))
         en_sections = load_translation(bdir, "en", sections)
         vi_dir = OUT / "kinh" / b["slug"]
         en_dir = OUT / "en" / "kinh" / b["slug"]

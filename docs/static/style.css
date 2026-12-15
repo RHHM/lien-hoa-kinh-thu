@@ -1,4 +1,4 @@
-/* Liên Hoa Kinh Thư · clean white theme: navy and lotus yellow */
+/* Pháp Thí Lưu Thông · clean white theme: navy and lotus yellow */
 :root {
   --navy: #1B3A8A; --navy-dark: #122A66; --navy-05: #1B3A8A0D; --navy-10: #1B3A8A1A;
   --yellow: #FEE165; --cream: #FAF8F1; --sand: #F2DFBD; --gold: #B4842C;
@@ -62,33 +62,16 @@ h1, h2, h3 { line-height: 1.2; }
 .link-btn small { font-weight: 400; color: var(--muted); font-size: 12px; }
 .link-btn:hover { color: var(--navy); text-decoration: underline; }
 
-/* home banner with the animated Pure Land scene */
+/* home banner picture */
 .banner { border-radius: var(--radius); overflow: hidden; background: var(--cream); }
-.banner-art { position: relative; aspect-ratio: 1440 / 700; background: #F4C98A; }
+.banner-art { display: flex; justify-content: center; background: #0B4889; }
+.banner-art img { display: block; width: auto; max-width: 100%; max-height: 560px; }
 .banner-text { padding: 28px 36px 32px; text-align: center; }
 .banner h1 { margin: 0; font-family: var(--serif); font-weight: 700; font-size: clamp(28px, 3.4vw, 42px); color: #2A2414; }
 .banner .lead { margin: 12px auto 0; max-width: 660px; color: var(--ink-2); font-size: 17px; }
 .banner .lead2 { margin: 4px auto 0; font-family: var(--serif); font-style: italic; color: var(--muted); }
 
-/* scene motion */
-@keyframes spin { to { transform: rotate(360deg); } }
-.rays { transform-box: view-box; transform-origin: 720px 525px; animation: spin 180s linear infinite; }
-@keyframes tw { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
-.twinkle { animation: tw 4s ease-in-out infinite; }
-@keyframes pulse { 0%, 100% { opacity: .3; } 50% { opacity: .65; } }
-.pulse { animation: pulse 6s ease-in-out infinite; }
-@keyframes rip { 0% { transform: scale(.5); opacity: .8; } 100% { transform: scale(1.4); opacity: 0; } }
-.ripple { transform-box: fill-box; transform-origin: center; animation: rip 6s ease-out infinite; }
-@keyframes fall { 0% { transform: translate(0, -40px) rotate(0); } 50% { transform: translate(36px, 440px) rotate(200deg); } 100% { transform: translate(-12px, 920px) rotate(380deg); } }
-.fall { animation: fall 18s linear infinite; }
-@keyframes fly { from { transform: translateX(-200px); } to { transform: translateX(1660px); } }
-.fly { animation: fly 36s linear infinite; }
-@keyframes drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(44px); } }
-.drift { animation: drift 22s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .rays, .twinkle, .pulse, .ripple, .fall, .fly, .drift { animation: none; }
-  html { scroll-behavior: auto; }
-}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* book cards */
 .book-card { display: grid; grid-template-columns: 220px 1fr; gap: 36px; align-items: center; }
