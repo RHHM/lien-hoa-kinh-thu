@@ -42,7 +42,7 @@ T = {
         footer1="Pháp thí, không vì lợi nhuận. Nguyện đem công đức này hồi hướng khắp tất cả.",
         footer2="Nam mô A-di-đà Phật", toc="Mục lục", font_smaller="Chữ nhỏ hơn", font_bigger="Chữ lớn hơn",
         top="Lên đầu trang", in_lang="", pages="trang", other_lang="English", other_code="en",
-        scene_label=None, back_books="Tất cả kinh sách",
+        back_books="Tất cả kinh sách", music_on="Tắt nhạc niệm Phật", music_off="Nghe nhạc niệm Phật",
     ),
     "en": dict(
         lang="en", home="Home", books="Books", read="Read online", printing="How to print",
@@ -60,7 +60,7 @@ T = {
         footer1="A gift of the Dharma, never for profit. May this merit be shared with all beings.",
         footer2="Namo Amitabha Buddha", toc="Contents", font_smaller="Smaller text", font_bigger="Larger text",
         top="Back to top", in_lang="This book is in Vietnamese.", pages="pages", other_lang="Tiếng Việt", other_code="vi",
-        back_books="All books",
+        back_books="All books", music_on="Pause the music", music_off="Play the music",
     ),
 }
 
@@ -235,7 +235,12 @@ def header(t, rel, home_rel, other_href):
 
 
 def footer(t):
-    return f"""<footer class="site-footer"><div class="wrap bar"><span>{t['footer1']}</span><span>{t['footer2']}</span></div></footer>
+    music = (f'<button type="button" class="music" data-src="{{REL}}static/nhac-niem-phat.mp3" aria-pressed="false" '
+             f'data-on="{t['music_on']}" data-off="{t['music_off']}">'
+             '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">'
+             '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>'
+             f'<span>{t['music_off']}</span></button>')
+    return music + f"""<footer class="site-footer"><div class="wrap bar"><span>{t['footer1']}</span><span>{t['footer2']}</span></div></footer>
 <script src="{{REL}}static/site.js"></script>
 </body></html>
 """

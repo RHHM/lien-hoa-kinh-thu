@@ -20,3 +20,7 @@ The live site is served by GitHub Pages from the `docs/` folder.
    ```
 
 The build reads the Word file to make the online reader (chapters are found from centred, bold, all-caps headings) and makes the A4 large-print PDF from the A5 PDF.
+
+## Music
+
+`static/nhac-niem-phat.mp3` is an original calm piece (drone, singing bowls and a soft flute line following the rhythm of "Na-mô A-di-đà Phật"), made for this site and free to use. It starts on the visitor's first click, tap or key press, and the music button turns it off. To use a different recording, replace that file with another MP3 of the same name that you have the right to share.

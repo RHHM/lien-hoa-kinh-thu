@@ -134,3 +134,9 @@ h2 { font-size: clamp(32px, 4vw, 44px); margin: 0 0 40px; }
 @media print {
   .site-header, .site-footer, .toc, .tools, .to-top, .book-hero .actions, .hero svg { display: none; }
 }
+
+/* background music button */
+.music { position: fixed; left: 18px; bottom: 18px; z-index: 6; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; font: inherit; font-size: 14px; color: var(--gold-dark); background: var(--paper); border: 1px solid var(--gold); border-radius: 999px; cursor: pointer; box-shadow: 0 6px 18px rgba(90, 60, 20, .15); }
+.music.on { background: var(--gold-dark); color: #FFF9EC; }
+.music.on svg { animation: tw 2.4s ease-in-out infinite; }
+@media (max-width: 640px) { .music span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .music { padding: 10px 13px; } }
