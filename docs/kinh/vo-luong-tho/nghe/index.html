@@ -294,6 +294,11 @@
           <option value="1.0">1.0x (Vừa)</option>
           <option value="1.15">1.15x (Nhanh)</option>
         </select>
+        <select id="pitchSelect" onchange="updateRate()" title="Âm sắc giọng">
+          <option value="0.85">Trầm sâu</option>
+          <option value="0.93" selected>Trầm ấm</option>
+          <option value="1.0">Tự nhiên</option>
+        </select>
         <select id="voiceSelect" style="max-width: 130px;" title="Giọng đọc"></select>
       </div>
     </div>
@@ -399,17 +404,41 @@ function goStep(delta) {
   }
 }
 
+function scoreVietnameseVoice(v) {
+  const n = (v.name || '').toLowerCase();
+  const l = (v.lang || '').toLowerCase();
+  if (!l.includes('vi') && !n.includes('vietnam') && !n.includes('tiếng việt')) return -1;
+  // Prioritize warm Southern / natural neural voices first
+  if (n.includes('hoaimy') || n.includes('hoài my')) return 100;
+  if (n.includes('namminh') || n.includes('nam minh')) return 95;
+  if (n.includes('enhanced') || n.includes('nâng cao') || n.includes('premium') || n.includes('natural')) return 90;
+  if (n.includes('an') || n.includes('mai') || n.includes('lan') || n.includes('minh')) return 85;
+  if (n.includes('linh')) return 70;
+  return 60;
+}
+
 function loadVoices() {
   voices = window.speechSynthesis.getVoices();
   const vSel = document.getElementById('voiceSelect');
   vSel.innerHTML = '';
-  const viVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes('vi'));
+  let viVoices = voices.filter(v => scoreVietnameseVoice(v) >= 0);
+  viVoices.sort((a, b) => scoreVietnameseVoice(b) - scoreVietnameseVoice(a));
   const list = viVoices.length > 0 ? viVoices : voices;
   list.forEach((v, i) => {
     const opt = document.createElement('option');
     opt.value = v.name;
-    opt.textContent = v.name.replace('Microsoft ', '').replace('Apple ', '');
-    if (v.lang && v.lang.toLowerCase().includes('vi') && i === 0) opt.selected = true;
+    let label = v.name
+      .replace('Microsoft ', '')
+      .replace('Apple ', '')
+      .replace('Online (Natural)', '(Tự nhiên)')
+      .replace(' - Vietnamese (Vietnam)', '');
+    if (label.toLowerCase().includes('hoaimy') || label.toLowerCase().includes('hoài my')) {
+      label = 'Hoài My (Nữ miền Nam - Ấm)';
+    } else if (label.toLowerCase().includes('namminh') || label.toLowerCase().includes('nam minh')) {
+      label = 'Nam Minh (Nam trầm ấm)';
+    }
+    opt.textContent = label;
+    if (i === 0) opt.selected = true;
     vSel.appendChild(opt);
   });
 }
@@ -470,6 +499,7 @@ function startSpeakingFrom(bIdx) {
   const utter = new SpeechSynthesisUtterance(rawText);
   utter.lang = 'vi-VN';
   utter.rate = parseFloat(document.getElementById('rateSelect').value || '0.88');
+  utter.pitch = parseFloat(document.getElementById('pitchSelect').value || '0.94');
 
   const chosenName = document.getElementById('voiceSelect').value;
   const matched = voices.find(v => v.name === chosenName);
