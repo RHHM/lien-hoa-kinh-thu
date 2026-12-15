@@ -31,7 +31,7 @@ T = {
         lead="Đọc trọn bộ kinh ngay trên trang, hoặc tải bản PDF in sẵn để in tặng ông bà, cha mẹ và người thân.",
         lead2="Pure Land scriptures, free to read online and to print for loved ones.",
         see_books="Xem kinh sách", books_eyebrow="Kinh sách", books_h2="Pháp thí gieo duyên",
-        read_online="Đọc trực tuyến", pdf_a5="Tải PDF khổ A5", pdf_a4="Tải PDF A4 chữ lớn", pdf_a6="Tải PDF A6 bỏ túi",
+        read_online="Đọc trực tuyến", pdf_a5="Tải PDF khổ A5", pdf_a4="Tải PDF A4 chữ lớn", pdf_a6="Tải PDF A6 bỏ túi", listen="Nghe đọc kinh",
         free_note="Chia sẻ miễn phí. Xin không sử dụng vào mục đích kinh doanh.",
         soon="Sắp ra mắt", soon_note="Những cuốn kinh sách tiếp theo sẽ được thêm vào đây.",
         print_h2="Cách in kinh sách", print_eyebrow="Hướng dẫn in",
@@ -49,7 +49,7 @@ T = {
         lead="Read each book in full right here, or download a print-ready PDF to print for parents, grandparents and friends.",
         lead2="Kinh sách Tịnh Độ, ấn tống lưu thông.",
         see_books="See the books", books_eyebrow="Books", books_h2="A gift of the Dharma",
-        read_online="Read online", pdf_a5="Download A5 PDF", pdf_a4="Download A4 large print", pdf_a6="Download A6 pocket size",
+        read_online="Read online", pdf_a5="Download A5 PDF", pdf_a4="Download A4 large print", pdf_a6="Download A6 pocket size", listen="Listen (Vietnamese)",
         free_note="Shared free of charge. Please do not use it for profit.",
         soon="Coming soon", soon_note="More books will be added here.",
         print_h2="How to print a book", print_eyebrow="Printing",
@@ -82,6 +82,7 @@ def icon(name, size=22):
         "download": '<circle cx="12" cy="12" r="9"/><path d="M12 7v9M8 12.5l4 4 4-4"/>',
         "back": '<path d="M19 12H5M11 6l-6 6 6 6"/>',
         "list": '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+        "listen": '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',
         "lotus": '<path d="M12 4c2.7 3.3 2.7 8 0 13.3C9.3 12 9.3 7.3 12 4z"/><path d="M12 17.3c-4-.7-7.3-4-8-8 4 .7 6.7 3.3 8 8z"/><path d="M12 17.3c4-.7 7.3-4 8-8-4 .7-6.7 3.3-8 8z"/><path d="M4 20h16"/>',
     }
     return (f'<svg class="ic" width="{size}" height="{size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" '
@@ -367,6 +368,12 @@ def fmt_mb(n):
     return f"{n / 1048576:.1f} MB"
 
 
+def listen_btn(t, b, rel):
+    if not b.get("listen"):
+        return ""
+    return f'<a class="btn outline" href="{rel}kinh/{b["slug"]}/nghe/">{icon("listen", 20)}{t["listen"]}</a>'
+
+
 def a6_link(t, b, rel):
     if not b.get("pdf_a6"):
         return ""
@@ -400,7 +407,7 @@ def home_page(t, books, rel):
 <p class="meta">{e(sub)}</p>
 <p class="desc">{e(desc)}</p>
 <div class="actions">
-<a class="btn" href="{bhref}#doc">{icon('read', 20)}{t['read_online']}</a>
+<span class="btn-row"><a class="btn" href="{bhref}#doc">{icon('read', 20)}{t['read_online']}</a>{listen_btn(t, b, rel)}</span>
 <span class="dl">
 <a class="link-btn" href="{rel}tai-ve/{b['pdf_a5']}" download>{icon('download', 20)}{t['pdf_a5']} <small>{b['size_a5']}</small></a>
 <a class="link-btn" href="{rel}tai-ve/{b['pdf_a4']}" download>{icon('download', 20)}{t['pdf_a4']} <small>{b['size_a4']}</small></a>{a6_link(t, b, rel)}
@@ -514,7 +521,7 @@ def reader_page(t, b, sections, rel, home_rel, other_href, books, translated=Fal
 {h1}
 <p class="desc">{e(b['description_' + t['lang']])}</p>{note}
 <div class="actions">
-<a class="btn" href="#doc">{icon('read', 20)}{t['read_online']}</a>
+<span class="btn-row"><a class="btn" href="#doc">{icon('read', 20)}{t['read_online']}</a>{listen_btn(t, b, rel)}</span>
 <span class="dl">
 <a class="link-btn" href="{rel}tai-ve/{b['pdf_a5']}" download>{icon('download', 20)}{t['pdf_a5']} <small>{b['pages']} {t['pages']} · {b['size_a5']}</small></a>
 <a class="link-btn" href="{rel}tai-ve/{b['pdf_a4']}" download>{icon('download', 20)}{t['pdf_a4']} <small>{b['size_a4']}</small></a>{a6_link(t, b, rel)}
@@ -550,6 +557,12 @@ def main():
         sections, images = parse_book(bdir / "book.docx", set(b.get("skip_images", [])))
         a5, a4, pages, s5, s4 = make_pdfs(bdir, b["slug"], OUT / "tai-ve", b.get("cover_pages"), images)
         b.update(pdf_a5=a5, pdf_a4=a4, pages=pages, size_a5=fmt_mb(s5), size_a4=fmt_mb(s4))
+        listen = bdir / "listen.html"
+        if listen.exists():
+            # A ready-made page that reads the sutra aloud with the browser's voice, used as it is.
+            (OUT / "kinh" / b["slug"] / "nghe").mkdir(parents=True, exist_ok=True)
+            shutil.copy(listen, OUT / "kinh" / b["slug"] / "nghe" / "index.html")
+            b["listen"] = True
         a6 = bdir / "print-A6.pdf"
         if a6.exists():
             dst6 = OUT / "tai-ve" / f"{b['slug']}-A6-bo-tui.pdf"

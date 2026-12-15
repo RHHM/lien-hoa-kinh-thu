@@ -178,3 +178,6 @@ h1, h2, h3 { line-height: 1.2; }
 .dl { flex-direction: column; align-items: flex-start; }
 .link-btn { padding: 4px 0; min-height: 40px; }
 .link-btn + .link-btn { border-left: 0; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn.outline { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+.btn.outline:hover { background: var(--navy-05); color: var(--navy); }
