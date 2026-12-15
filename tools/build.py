@@ -42,7 +42,7 @@ T = {
         footer1="Pháp thí, không vì lợi nhuận. Nguyện đem công đức này hồi hướng khắp tất cả.",
         footer2="Nam mô A-di-đà Phật", toc="Mục lục", font_smaller="Chữ nhỏ hơn", font_bigger="Chữ lớn hơn",
         top="Lên đầu trang", in_lang="", translated_note="", closing="Nam mô A-di-đà Phật", chapter="Phẩm", pages="trang", other_lang="English", other_code="en",
-        back_books="Tất cả kinh sách", music_on="Tắt nhạc niệm Phật", music_off="Nghe nhạc niệm Phật",
+        back_books="Tất cả kinh sách", menu="Trình đơn", read_short="Đọc kinh", print_short="Cách in", side_card="Đọc trực tuyến · Tải PDF",
     ),
     "en": dict(
         lang="en", home="Home", books="Books", read="Read online", printing="How to print",
@@ -60,16 +60,34 @@ T = {
         footer1="A gift of the Dharma, never for profit. May this merit be shared with all beings.",
         footer2="Namo Amitabha Buddha", toc="Contents", font_smaller="Smaller text", font_bigger="Larger text",
         top="Back to top", in_lang="This book is in Vietnamese.", translated_note="English translation of the Vietnamese edition, for reading online. The PDF downloads are the Vietnamese book.", closing="Namo Amitabha Buddha", chapter="Chapter", pages="pages", other_lang="Tiếng Việt", other_code="vi",
-        back_books="All books", music_on="Pause the music", music_off="Play the music",
+        back_books="All books", menu="Menu", read_short="Read", print_short="Print", side_card="Read online · Download PDF",
     ),
 }
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-         '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Noto+Serif:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">')
+         '<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&amp;display=swap" rel="stylesheet">')
 
-LOTUS = ('<svg class="logo" width="34" height="34" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4">'
+LOTUS = ('<svg class="logo" width="40" height="40" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">'
+         '<circle cx="18" cy="17" r="13" fill="#FEE165" stroke="none" opacity=".55"/>'
          '<path d="M18 6c4 5 4 12 0 20c-4-8-4-15 0-20z"/><path d="M18 26c-6-1-11-6-12-12c6 1 10 5 12 12z"/>'
          '<path d="M18 26c6-1 11-6 12-12c-6 1-10 5-12 12z"/><path d="M6 29h24"/></svg>')
+
+
+def icon(name, size=22):
+    paths = {
+        "home": '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+        "book": '<path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2z"/><path d="M12 6.5v14"/>',
+        "read": '<path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h6M8 12h6M8 16h3"/>',
+        "print": '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+        "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+        "download": '<circle cx="12" cy="12" r="9"/><path d="M12 7v9M8 12.5l4 4 4-4"/>',
+        "back": '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+        "list": '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+        "lotus": '<path d="M12 4c2.7 3.3 2.7 8 0 13.3C9.3 12 9.3 7.3 12 4z"/><path d="M12 17.3c-4-.7-7.3-4-8-8 4 .7 6.7 3.3 8 8z"/><path d="M12 17.3c4-.7 7.3-4 8-8-4 .7-6.7 3.3-8 8z"/><path d="M4 20h16"/>',
+    }
+    return (f'<svg class="ic" width="{size}" height="{size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" '
+            f'stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{paths[name]}</svg>')
+
 
 e = html.escape
 
@@ -287,6 +305,7 @@ def head(title, desc, rel, lang):
 <meta name="description" content="{e(desc)}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{rel}static/lotus.svg" type="image/svg+xml">
 {FONTS}
 <link rel="stylesheet" href="{rel}static/style.css">
@@ -296,29 +315,46 @@ def head(title, desc, rel, lang):
 """
 
 
-def header(t, rel, home_rel, other_href):
-    vi_active = t["lang"] == "vi"
-    return f"""<header class="site-header">
-<div class="wrap bar">
-<a class="brand" href="{home_rel}">{LOTUS}<span>{SITE}</span></a>
-<nav aria-label="{t['home']}">
-<a href="{home_rel}#books">{t['books']}</a>
-<a href="{home_rel}#print">{t['printing']}</a>
-<span class="lang"><a href="{other_href if not vi_active else '#'}" {'aria-current="true" class="on"' if vi_active else ''} lang="vi">VI</a><a href="{other_href if vi_active else '#'}" {'aria-current="true" class="on"' if not vi_active else ''} lang="en">EN</a></span>
-</nav>
+def shell(t, rel, home_rel, other_href, active, books, content):
+    """Page frame: left sidebar on computers, top bar and bottom tab bar on phones."""
+    vi = t["lang"] == "vi"
+    first = books[0] if books else None
+    read_href = f"{home_rel}kinh/{first['slug']}/#doc" if first else f"{home_rel}#books"
+
+    def item(key, href, ic, label, cls=""):
+        cur = ' aria-current="page"' if key == active else ""
+        return f'<a class="nav-item{cls}" href="{href}"{cur}>{icon(ic)}<span>{label}</span></a>'
+
+    lang_switch = (f'<span class="lang" aria-label="{t["other_lang"]}">'
+                   f'<a href="{other_href if not vi else "#"}" lang="vi"{" aria-current=\"true\"" if vi else ""}>VI</a>'
+                   f'<a href="{other_href if vi else "#"}" lang="en"{"" if vi else " aria-current=\"true\""}>EN</a></span>')
+    side_card = ""
+    if first:
+        ftitle = first["short_title"] if vi else first["en_title"]
+        side_card = (f'<a class="side-card" href="{home_rel}kinh/{first["slug"]}/">'
+                     f'<img src="{rel}kinh/{first["slug"]}/cover.jpg" alt="" width="350" height="497" loading="lazy">'
+                     f'<span class="side-card-text"><strong>{e(ftitle)}</strong><small>{t["side_card"]}</small></span></a>')
+    nav = (item("home", home_rel, "home", t["home"]) + item("books", f"{home_rel}#books", "book", t["books"])
+           + item("read", read_href, "read", t["read"]) + item("print", f"{home_rel}#print", "print", t["printing"]))
+    brand = f'<a class="brand" href="{home_rel}">{LOTUS}<span class="brand-name">Liên Hoa<em>Kinh Thư</em></span></a>'
+    tabs = (item("home", home_rel, "home", t["home"]) + item("books", f"{home_rel}#books", "book", t["books"])
+            + item("read", read_href, "read", t["read_short"], " tab-main") + item("print", f"{home_rel}#print", "print", t["print_short"])
+            + f'<a class="nav-item" href="{other_href}" lang="{t["other_code"]}">{icon("globe")}<span>{t["other_lang"]}</span></a>')
+    return f"""<div class="layout">
+<aside class="side">
+{brand}
+<nav class="side-nav" aria-label="{t['menu']}">{nav}</nav>
+<div class="side-lang">{icon('globe')}{lang_switch}</div>
+{side_card}
+</aside>
+<header class="topbar">{brand}{lang_switch}</header>
+<main id="main" class="content">
+{content}
+<footer class="site-footer"><p>{t['footer1']}</p><p class="namo">{t['footer2']}</p></footer>
+</main>
 </div>
-</header>
-"""
-
-
-def footer(t):
-    music = (f'<button type="button" class="music" data-src="{{REL}}static/nhac-niem-phat.mp3" aria-pressed="false" '
-             f'data-on="{t['music_on']}" data-off="{t['music_off']}">'
-             '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">'
-             '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>'
-             f'<span>{t['music_off']}</span></button>')
-    return music + f"""<footer class="site-footer"><div class="wrap bar"><span>{t['footer1']}</span><span>{t['footer2']}</span></div></footer>
-<script src="{{REL}}static/site.js"></script>
+<nav class="tabbar" aria-label="{t['menu']}">{tabs}</nav>
+<script src="{rel}static/site.js"></script>
 </body></html>
 """
 
@@ -327,67 +363,68 @@ def fmt_mb(n):
     return f"{n / 1048576:.1f} MB"
 
 
+def section_head(label, hid=None, extra=""):
+    idattr = f' id="{hid}"' if hid else ""
+    return f'<div class="sec-head"><h2{idattr}>{label}</h2>{extra}</div>'
+
+
 # ---------------------------------------------------------------- pages
 
 def home_page(t, books, rel):
+    vi = t["lang"] == "vi"
     svg = scene(PALETTES["dawn"])
-    if t["lang"] == "en":
+    if not vi:
         svg = svg.replace(PALETTES["dawn"]["label"], "The Western Pure Land at dawn: Amitabha Buddha on a lotus throne above the seven-jewel pond, with jewel trees, palaces, cranes and falling flowers")
     else:
         svg = svg.replace(PALETTES["dawn"]["label"], "Cõi Tây Phương Cực Lạc lúc bình minh: Đức Phật A-di-đà ngự trên tòa sen giữa ao thất bảo, cây báu, lầu các, chim hạc và hoa trời rơi")
-    other = "en/" if t["lang"] == "vi" else "../"
+    other = "en/" if vi else "../"
     cards = []
     for b in books:
-        bhref = f"{rel}kinh/{b['slug']}/" if t["lang"] == "vi" else f"kinh/{b['slug']}/"
-        title = b["full_title"] if t["lang"] == "vi" else b["en_title"]
-        sub = b["edition"] if t["lang"] == "vi" else b["en_edition"]
-        desc = b["description_vi"] if t["lang"] == "vi" else b["description_en"]
-        cards.append(f"""<article class="book">
-<a class="cover lift" href="{bhref}"><img src="{rel}kinh/{b['slug']}/cover.jpg" alt="{'Bìa sách' if t['lang']=='vi' else 'Cover of'} {e(b['short_title'])}" width="350" height="497"></a>
-<div class="book-body">
-<h3>{e(title)}</h3>
+        bhref = f"kinh/{b['slug']}/"
+        title = b["full_title"] if vi else b["en_title"]
+        sub = b["edition"] if vi else b["en_edition"]
+        desc = b["description_vi"] if vi else b["description_en"]
+        cards.append(f"""<article class="book-card">
+<a class="thumb" href="{bhref}"><img src="{rel}kinh/{b['slug']}/cover.jpg" alt="{'Bìa sách' if vi else 'Cover of'} {e(b['short_title'])}" width="350" height="497"></a>
+<div class="book-card-body">
+<p class="kicker">{t['books_eyebrow']}</p>
+<h3><a href="{bhref}">{e(title)}</a></h3>
 <p class="meta">{e(sub)}</p>
-<p>{e(desc)}</p>
+<p class="desc">{e(desc)}</p>
 <div class="actions">
-<a class="btn" href="{bhref}">{t['read_online']}</a>
-<a class="btn ghost" href="{rel}tai-ve/{b['pdf_a5']}" download>{t['pdf_a5']} <small>{b['size_a5']}</small></a>
-<a class="btn ghost" href="{rel}tai-ve/{b['pdf_a4']}" download>{t['pdf_a4']} <small>{b['size_a4']}</small></a>
+<a class="btn" href="{bhref}#doc">{icon('read', 20)}{t['read_online']}</a>
+<span class="dl">
+<a class="link-btn" href="{rel}tai-ve/{b['pdf_a5']}" download>{icon('download', 20)}{t['pdf_a5']} <small>{b['size_a5']}</small></a>
+<a class="link-btn" href="{rel}tai-ve/{b['pdf_a4']}" download>{icon('download', 20)}{t['pdf_a4']} <small>{b['size_a4']}</small></a>
+</span>
 </div>
 <p class="note">{t['free_note']}</p>
 </div>
 </article>""")
-    body = f"""{head(SITE + (' · Kinh sách Tịnh Độ' if t['lang']=='vi' else ' · Pure Land books'), t['lead'], rel, t['lang'])}{header(t, rel, './' if t['lang']=='vi' else './', other)}
-<main id="main">
-<section class="hero">
-{svg}
-<div class="hero-text">
-<p class="eyebrow">{t['eyebrow']}</p>
-<h1>{t['h1']}</h1>
+    content = f"""<section class="banner" aria-labelledby="hero-h">
+<div class="banner-art">{svg}</div>
+<div class="banner-text">
+<p class="kicker">{t['eyebrow']}</p>
+<h1 id="hero-h">{t['h1']}</h1>
 <p class="lead">{t['lead']}</p>
-<p class="lead2" lang="{'en' if t['lang']=='vi' else 'vi'}">{t['lead2']}</p>
-<div class="actions center"><a class="btn" href="#books">{t['see_books']}</a><a class="btn ghost" href="#print">{t['printing']}</a></div>
+<p class="lead2" lang="{'en' if vi else 'vi'}">{t['lead2']}</p>
 </div>
 </section>
-<section id="books" class="wrap section">
-<p class="eyebrow center">{t['books_eyebrow']}</p>
-<h2 class="center">{t['books_h2']}</h2>
+<section class="block" aria-labelledby="books">
+{section_head(t['books_h2'], 'books')}
 {''.join(cards)}
-<div class="soon"><span>{t['soon']}</span> · {t['soon_note']}</div>
+<div class="soon">{icon('lotus')}<span><strong>{t['soon']}</strong> · {t['soon_note']}</span></div>
 </section>
-<section id="print" class="print-band">
-<div class="wrap section">
-<p class="eyebrow center">{t['print_eyebrow']}</p>
-<h2 class="center">{t['print_h2']}</h2>
+<section class="block" aria-labelledby="print">
+{section_head(t['print_h2'], 'print')}
 <ol class="steps">
-<li><h3>{t['p1h']}</h3><p>{t['p1']}</p></li>
-<li><h3>{t['p2h']}</h3><p>{t['p2']}</p></li>
-<li><h3>{t['p3h']}</h3><p>{t['p3']}</p></li>
+<li><span class="num">1</span><h3>{t['p1h']}</h3><p>{t['p1']}</p></li>
+<li><span class="num">2</span><h3>{t['p2h']}</h3><p>{t['p2']}</p></li>
+<li><span class="num">3</span><h3>{t['p3h']}</h3><p>{t['p3']}</p></li>
 </ol>
-</div>
-</section>
-</main>
-{footer(t).replace('{REL}', rel)}"""
-    return body
+</section>"""
+    title = SITE + (' · Kinh sách Tịnh Độ' if vi else ' · Pure Land books')
+    return head(title, t['lead'], rel, t['lang']) + shell(t, rel, "./", other, "home", books, content)
 
 
 def load_translation(bdir, lang, sections):
@@ -417,11 +454,11 @@ def load_translation(bdir, lang, sections):
     return out
 
 
-def reader_page(t, b, sections, rel, home_rel, other_href, translated=False):
+def reader_page(t, b, sections, rel, home_rel, other_href, books, translated=False):
     toc = []
     for s in sections:
         lab = f'<span class="n">{s["num"]}</span>' if s["num"] else '<span class="n">·</span>'
-        toc.append(f'<li><a href="#{s["id"]}">{lab}{e(s["title"])}</a></li>')
+        toc.append(f'<li><a href="#{s["id"]}">{lab}<span>{e(s["title"])}</span></a></li>')
     arts = []
     for s in sections:
         bl = []
@@ -442,16 +479,17 @@ def reader_page(t, b, sections, rel, home_rel, other_href, translated=False):
                 bl.append(f'<p class="li">{h}</p>')
             else:
                 bl.append(f"<p>{h}</p>")
-        label = f'<p class="eyebrow center">{e(s["label"])}</p>' if s["label"] else ""
+        label = f'<p class="kicker center">{e(s["label"])}</p>' if s["label"] else ""
         sub = f'<p class="sub">{e(s["sub"])}</p>' if s["sub"] else ""
         sl = s.get("lang")
         lang_attr = f' lang="{sl}"' if translated and sl == "vi" else ""
         arts.append(f"""<section class="chapter" id="{s['id']}"{lang_attr} aria-labelledby="{s['id']}-h">
 {label}<h2 id="{s['id']}-h">{e(s['title'])}</h2>{sub}
 {''.join(bl)}
-<p class="orn" aria-hidden="true">❖ ❖ ❖</p>
+<p class="orn" aria-hidden="true">❖</p>
 </section>""")
-    title = b["short_title"] if t["lang"] == "vi" else f"{b['en_title']} ({b['short_title']})"
+    vi = t["lang"] == "vi"
+    title = b["short_title"] if vi else f"{b['en_title']} ({b['short_title']})"
     note_text = t["translated_note"] if translated else t["in_lang"]
     note = f'<p class="note">{note_text}</p>' if note_text else ""
     text_lang = t["lang"] if translated else "vi"
@@ -459,36 +497,37 @@ def reader_page(t, b, sections, rel, home_rel, other_href, translated=False):
         h1 = f'<h1>{e(b["en_title"])}</h1>\n<p class="meta" lang="vi">{e(b["full_title"])}</p>\n<p class="meta">{e(b["en_edition"])}</p>'
     else:
         h1 = f'<h1 lang="vi">{e(b["full_title"])}</h1>\n<p class="meta" lang="vi">{e(b["edition"])} · {e(b["credits"])}</p>'
-    return f"""{head(title + ' · ' + SITE, b['description_' + t['lang']], rel, t['lang'])}{header(t, rel, home_rel, other_href)}
-<main id="main">
-<section class="book-hero">
-<div class="wrap book">
+    closing = t['closing'] if translated else T['vi']['closing']
+    content = f"""<section class="detail">
+<a class="back" href="{home_rel}#books" aria-label="{t['back_books']}">{icon('back')}</a>
 <img class="cover" src="{rel}kinh/{b['slug']}/cover.jpg" alt="" width="350" height="497">
-<div class="book-body">
-<p class="eyebrow"><a href="{home_rel}#books">{t['back_books']}</a></p>
+<div class="detail-body">
+<p class="kicker"><a href="{home_rel}#books">{t['books_eyebrow']}</a></p>
 {h1}
-<p>{e(b['description_' + t['lang']])}</p>{note}
+<p class="desc">{e(b['description_' + t['lang']])}</p>{note}
 <div class="actions">
-<a class="btn" href="#doc">{t['read_online']}</a>
-<a class="btn ghost" href="{rel}tai-ve/{b['pdf_a5']}" download>{t['pdf_a5']} <small>{b['pages']} {t['pages']} · {b['size_a5']}</small></a>
-<a class="btn ghost" href="{rel}tai-ve/{b['pdf_a4']}" download>{t['pdf_a4']} <small>{b['size_a4']}</small></a>
-</div>
+<a class="btn" href="#doc">{icon('read', 20)}{t['read_online']}</a>
+<span class="dl">
+<a class="link-btn" href="{rel}tai-ve/{b['pdf_a5']}" download>{icon('download', 20)}{t['pdf_a5']} <small>{b['pages']} {t['pages']} · {b['size_a5']}</small></a>
+<a class="link-btn" href="{rel}tai-ve/{b['pdf_a4']}" download>{icon('download', 20)}{t['pdf_a4']} <small>{b['size_a4']}</small></a>
+</span>
 </div>
 </div>
 </section>
-<div class="wrap reader" id="doc">
-<nav class="toc" aria-label="{t['toc']}">
-<details open><summary>{t['toc']}</summary><ol>{''.join(toc)}</ol></details>
-</nav>
+<div class="reader" id="doc">
 <article class="text" lang="{text_lang}">
 <div class="tools"><button type="button" data-font="-1" aria-label="{t['font_smaller']}">A−</button><button type="button" data-font="1" aria-label="{t['font_bigger']}">A+</button></div>
 {''.join(arts)}
-<p class="centered closing">{t['closing'] if translated else T['vi']['closing']}</p>
+<p class="centered closing">{closing}</p>
 </article>
+<nav class="toc" aria-label="{t['toc']}">
+<details open><summary>{icon('list', 18)}<span>{t['toc']}</span></summary><ol>{''.join(toc)}</ol></details>
+</nav>
 </div>
-<a class="to-top" href="#main">{t['top']} ↑</a>
-</main>
-{footer(t).replace('{REL}', rel)}"""
+<a class="to-top" href="#main">{t['top']} ↑</a>"""
+    page_title = title + ' · ' + SITE
+    return head(page_title, b['description_' + t['lang']], rel, t['lang']) + shell(t, rel, home_rel, other_href, "read", books, content)
+
 
 
 def main():
@@ -514,9 +553,9 @@ def main():
             for dd in (vi_dir / "img", en_dir / "img"):
                 (dd / name).write_bytes(images[name])
         (vi_dir / "index.html").write_text(
-            reader_page(T["vi"], b, sections, "../../", "../../", f"../../en/kinh/{b['slug']}/"), encoding="utf8")
+            reader_page(T["vi"], b, sections, "../../", "../../", f"../../en/kinh/{b['slug']}/", books), encoding="utf8")
         (en_dir / "index.html").write_text(
-            reader_page(T["en"], b, en_sections or sections, "../../../", "../../", f"../../../kinh/{b['slug']}/",
+            reader_page(T["en"], b, en_sections or sections, "../../../", "../../", f"../../../kinh/{b['slug']}/", books,
                         translated=bool(en_sections)), encoding="utf8")
         print(f"{b['slug']}: {len(sections)} sections, {pages} pages")
     (OUT / "index.html").write_text(home_page(T["vi"], books, ""), encoding="utf8")
