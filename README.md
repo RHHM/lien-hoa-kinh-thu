@@ -24,3 +24,11 @@ The build reads the Word file to make the online reader (chapters are found from
 ## Music
 
 `static/nhac-niem-phat.mp3` is an original calm piece (drone, singing bowls and a soft flute line following the rhythm of "Na-mô A-di-đà Phật"), made for this site and free to use. It starts on the visitor's first click, tap or key press, and the music button turns it off. To use a different recording, replace that file with another MP3 of the same name that you have the right to share.
+
+## Translations of the online reader
+
+The English page of a book shows the translation in `books/<slug>/en/*.json` when those files exist.
+Each file maps a section id (for example `pham-6`) to `{"title": ..., "sub": ..., "blocks": [...]}`.
+`blocks` has one HTML string per paragraph of the Vietnamese section, in the same order, with `null` where the Vietnamese has a picture.
+A section whose block count does not match stays in Vietnamese, and the build prints a warning.
+The PDFs are always the Vietnamese book.

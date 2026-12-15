@@ -41,7 +41,7 @@ T = {
         p3h="Đóng gáy và lưu thông", p3="Đóng ghim hoặc đóng gáy, rồi trao tặng. Xin giữ gìn kinh sách sạch sẽ, cung kính.",
         footer1="Pháp thí, không vì lợi nhuận. Nguyện đem công đức này hồi hướng khắp tất cả.",
         footer2="Nam mô A-di-đà Phật", toc="Mục lục", font_smaller="Chữ nhỏ hơn", font_bigger="Chữ lớn hơn",
-        top="Lên đầu trang", in_lang="", pages="trang", other_lang="English", other_code="en",
+        top="Lên đầu trang", in_lang="", translated_note="", closing="Nam mô A-di-đà Phật", chapter="Phẩm", pages="trang", other_lang="English", other_code="en",
         back_books="Tất cả kinh sách", music_on="Tắt nhạc niệm Phật", music_off="Nghe nhạc niệm Phật",
     ),
     "en": dict(
@@ -59,7 +59,7 @@ T = {
         p3h="Bind and share", p3="Staple or bind the pages, then give it to someone. Please keep scriptures clean and treat them with respect.",
         footer1="A gift of the Dharma, never for profit. May this merit be shared with all beings.",
         footer2="Namo Amitabha Buddha", toc="Contents", font_smaller="Smaller text", font_bigger="Larger text",
-        top="Back to top", in_lang="This book is in Vietnamese.", pages="pages", other_lang="Tiếng Việt", other_code="vi",
+        top="Back to top", in_lang="This book is in Vietnamese.", translated_note="English translation of the Vietnamese edition, for reading online. The PDF downloads are the Vietnamese book.", closing="Namo Amitabha Buddha", chapter="Chapter", pages="pages", other_lang="Tiếng Việt", other_code="vi",
         back_books="All books", music_on="Pause the music", music_off="Play the music",
     ),
 }
@@ -390,7 +390,34 @@ def home_page(t, books, rel):
     return body
 
 
-def reader_page(t, b, sections, rel, home_rel, other_href):
+def load_translation(bdir, lang, sections):
+    """Return sections in `lang` from books/<slug>/<lang>/*.json, or None if there is none.
+
+    Each JSON file maps a section id to {"title", "sub", "blocks"}; "blocks" lists one
+    HTML string per block of the Vietnamese section, with null for pictures.
+    Sections that are not translated yet stay in Vietnamese.
+    """
+    files = sorted((bdir / lang).glob("*.json"))
+    if not files:
+        return None
+    tr = {}
+    for f in files:
+        tr.update(json.loads(f.read_text(encoding="utf8")))
+    out = []
+    for s in sections:
+        x = tr.get(s["id"])
+        if not x or len(x["blocks"]) != len(s["blocks"]):
+            if x:
+                print(f"  warning: {lang}/{s['id']} has {len(x['blocks'])} blocks, expected {len(s['blocks'])}; kept Vietnamese")
+            out.append(dict(s, lang="vi"))
+            continue
+        blocks = [(k, h) if k == "img" or tx is None else (k, tx) for (k, h), tx in zip(s["blocks"], x["blocks"])]
+        label = f"{T[lang]['chapter']} {s['num']}" if s["num"] else None
+        out.append(dict(s, title=x["title"], sub=x.get("sub"), blocks=blocks, label=label, lang=lang))
+    return out
+
+
+def reader_page(t, b, sections, rel, home_rel, other_href, translated=False):
     toc = []
     for s in sections:
         lab = f'<span class="n">{s["num"]}</span>' if s["num"] else '<span class="n">·</span>'
@@ -417,13 +444,21 @@ def reader_page(t, b, sections, rel, home_rel, other_href):
                 bl.append(f"<p>{h}</p>")
         label = f'<p class="eyebrow center">{e(s["label"])}</p>' if s["label"] else ""
         sub = f'<p class="sub">{e(s["sub"])}</p>' if s["sub"] else ""
-        arts.append(f"""<section class="chapter" id="{s['id']}" aria-labelledby="{s['id']}-h">
+        sl = s.get("lang")
+        lang_attr = f' lang="{sl}"' if translated and sl == "vi" else ""
+        arts.append(f"""<section class="chapter" id="{s['id']}"{lang_attr} aria-labelledby="{s['id']}-h">
 {label}<h2 id="{s['id']}-h">{e(s['title'])}</h2>{sub}
 {''.join(bl)}
 <p class="orn" aria-hidden="true">❖ ❖ ❖</p>
 </section>""")
     title = b["short_title"] if t["lang"] == "vi" else f"{b['en_title']} ({b['short_title']})"
-    note = f'<p class="note">{t["in_lang"]}</p>' if t["in_lang"] else ""
+    note_text = t["translated_note"] if translated else t["in_lang"]
+    note = f'<p class="note">{note_text}</p>' if note_text else ""
+    text_lang = t["lang"] if translated else "vi"
+    if translated:
+        h1 = f'<h1>{e(b["en_title"])}</h1>\n<p class="meta" lang="vi">{e(b["full_title"])}</p>\n<p class="meta">{e(b["en_edition"])}</p>'
+    else:
+        h1 = f'<h1 lang="vi">{e(b["full_title"])}</h1>\n<p class="meta" lang="vi">{e(b["edition"])} · {e(b["credits"])}</p>'
     return f"""{head(title + ' · ' + SITE, b['description_' + t['lang']], rel, t['lang'])}{header(t, rel, home_rel, other_href)}
 <main id="main">
 <section class="book-hero">
@@ -431,8 +466,7 @@ def reader_page(t, b, sections, rel, home_rel, other_href):
 <img class="cover" src="{rel}kinh/{b['slug']}/cover.jpg" alt="" width="350" height="497">
 <div class="book-body">
 <p class="eyebrow"><a href="{home_rel}#books">{t['back_books']}</a></p>
-<h1 lang="vi">{e(b['full_title'])}</h1>
-<p class="meta" lang="vi">{e(b['edition'])} · {e(b['credits'])}</p>
+{h1}
 <p>{e(b['description_' + t['lang']])}</p>{note}
 <div class="actions">
 <a class="btn" href="#doc">{t['read_online']}</a>
@@ -446,10 +480,10 @@ def reader_page(t, b, sections, rel, home_rel, other_href):
 <nav class="toc" aria-label="{t['toc']}">
 <details open><summary>{t['toc']}</summary><ol>{''.join(toc)}</ol></details>
 </nav>
-<article class="text" lang="vi">
+<article class="text" lang="{text_lang}">
 <div class="tools"><button type="button" data-font="-1" aria-label="{t['font_smaller']}">A−</button><button type="button" data-font="1" aria-label="{t['font_bigger']}">A+</button></div>
 {''.join(arts)}
-<p class="centered closing">Nam mô A-di-đà Phật</p>
+<p class="centered closing">{t['closing'] if translated else T['vi']['closing']}</p>
 </article>
 </div>
 <a class="to-top" href="#main">{t['top']} ↑</a>
@@ -469,6 +503,7 @@ def main():
         sections, images = parse_book(bdir / "book.docx", set(b.get("skip_images", [])))
         a5, a4, pages, s5, s4 = make_pdfs(bdir, b["slug"], OUT / "tai-ve", b.get("cover_pages"), images)
         b.update(pdf_a5=a5, pdf_a4=a4, pages=pages, size_a5=fmt_mb(s5), size_a4=fmt_mb(s4))
+        en_sections = load_translation(bdir, "en", sections)
         vi_dir = OUT / "kinh" / b["slug"]
         en_dir = OUT / "en" / "kinh" / b["slug"]
         for dd in (vi_dir / "img", en_dir / "img"):
@@ -481,7 +516,8 @@ def main():
         (vi_dir / "index.html").write_text(
             reader_page(T["vi"], b, sections, "../../", "../../", f"../../en/kinh/{b['slug']}/"), encoding="utf8")
         (en_dir / "index.html").write_text(
-            reader_page(T["en"], b, sections, "../../../", "../../", f"../../../kinh/{b['slug']}/"), encoding="utf8")
+            reader_page(T["en"], b, en_sections or sections, "../../../", "../../", f"../../../kinh/{b['slug']}/",
+                        translated=bool(en_sections)), encoding="utf8")
         print(f"{b['slug']}: {len(sections)} sections, {pages} pages")
     (OUT / "index.html").write_text(home_page(T["vi"], books, ""), encoding="utf8")
     (OUT / "en").mkdir(exist_ok=True)
