@@ -173,3 +173,8 @@ h1, h2, h3 { line-height: 1.2; }
 }
 .to-top { opacity: 0; pointer-events: none; transition: opacity .25s; }
 .to-top.show { opacity: 1; pointer-events: auto; }
+/* downloads listed one per line under the read button */
+.actions { flex-direction: column; align-items: flex-start; gap: 10px; }
+.dl { flex-direction: column; align-items: flex-start; }
+.link-btn { padding: 4px 0; min-height: 40px; }
+.link-btn + .link-btn { border-left: 0; }
