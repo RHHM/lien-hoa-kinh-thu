@@ -561,7 +561,13 @@ def main():
         if listen.exists():
             # A ready-made page that reads the sutra aloud with the browser's voice, used as it is.
             (OUT / "kinh" / b["slug"] / "nghe").mkdir(parents=True, exist_ok=True)
-            shutil.copy(listen, OUT / "kinh" / b["slug"] / "nghe" / "index.html")
+            page = listen.read_text(encoding="utf8")
+            # Add a small link back to the book page; the rest of the page stays as it was made.
+            back = ('<a href="../" class="site-back" style="display:inline-flex;align-items:center;gap:6px;'
+                    'margin:0 0 6px;font-size:14px;font-weight:600;color:var(--accent);text-decoration:none">'
+                    f'← {SITE}</a>')
+            page = page.replace('<div class="header-top">', back + '\n  <div class="header-top">', 1)
+            (OUT / "kinh" / b["slug"] / "nghe" / "index.html").write_text(page, encoding="utf8")
             b["listen"] = True
         a6 = bdir / "print-A6.pdf"
         if a6.exists():
