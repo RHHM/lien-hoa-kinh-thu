@@ -181,3 +181,6 @@ h1, h2, h3 { line-height: 1.2; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .btn.outline { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
 .btn.outline:hover { background: var(--navy-05); color: var(--navy); }
+.site-footer .contact { flex-basis: 100%; display: flex; gap: 12px; align-items: flex-start; background: var(--cream); border-radius: var(--radius); padding: 16px 18px; color: var(--ink-2); font-size: 15px; margin-bottom: 8px; }
+.site-footer .contact .ic { color: var(--navy); margin-top: 2px; }
+.site-footer .contact a { font-weight: 600; word-break: break-all; }

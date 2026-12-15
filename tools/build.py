@@ -12,6 +12,7 @@ Needs: pip install python-docx pypdf
 """
 import html, json, os, re, shutil, subprocess, sys, unicodedata
 from pathlib import Path
+from urllib.parse import quote
 
 import docx
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -23,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs"
 SITE = "Pháp Thí Lưu Thông"
+EMAIL = "phapthiluuthong@gmail.com"
 
 T = {
     "vi": dict(
@@ -31,7 +33,7 @@ T = {
         lead="Đọc trọn bộ kinh ngay trên trang, hoặc tải bản PDF in sẵn để in tặng ông bà, cha mẹ và người thân.",
         lead2="Pure Land scriptures, free to read online and to print for loved ones.",
         see_books="Xem kinh sách", books_eyebrow="Kinh sách", books_h2="Pháp thí gieo duyên",
-        read_online="Đọc trực tuyến", pdf_a5="Tải PDF khổ A5", pdf_a4="Tải PDF A4 chữ lớn", pdf_a6="Tải PDF A6 bỏ túi", listen="Nghe đọc kinh",
+        read_online="Đọc trực tuyến", pdf_a5="Tải PDF khổ A5", pdf_a4="Tải PDF A4 chữ lớn", pdf_a6="Tải PDF A6 bỏ túi", listen="Nghe đọc kinh", contact="Nếu quý vị thấy chỗ nào trong kinh văn cần đính chính, hoặc muốn góp ý điều gì, xin hoan hỷ gửi thư về", contact_subject="Góp ý – Pháp Thí Lưu Thông",
         free_note="Chia sẻ miễn phí. Xin không sử dụng vào mục đích kinh doanh.",
         soon="Sắp ra mắt", soon_note="Những cuốn kinh sách tiếp theo sẽ được thêm vào đây.",
         print_h2="Cách in kinh sách", print_eyebrow="Hướng dẫn in",
@@ -49,7 +51,7 @@ T = {
         lead="Read each book in full right here, or download a print-ready PDF to print for parents, grandparents and friends.",
         lead2="Kinh sách Tịnh Độ, ấn tống lưu thông.",
         see_books="See the books", books_eyebrow="Books", books_h2="A gift of the Dharma",
-        read_online="Read online", pdf_a5="Download A5 PDF", pdf_a4="Download A4 large print", pdf_a6="Download A6 pocket size", listen="Listen (Vietnamese)",
+        read_online="Read online", pdf_a5="Download A5 PDF", pdf_a4="Download A4 large print", pdf_a6="Download A6 pocket size", listen="Listen (Vietnamese)", contact="If you notice anything in the text that should be corrected, or would like to share a suggestion, please write to us at", contact_subject="Feedback – Pháp Thí Lưu Thông",
         free_note="Shared free of charge. Please do not use it for profit.",
         soon="Coming soon", soon_note="More books will be added here.",
         print_h2="How to print a book", print_eyebrow="Printing",
@@ -83,6 +85,7 @@ def icon(name, size=22):
         "back": '<path d="M19 12H5M11 6l-6 6 6 6"/>',
         "list": '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
         "listen": '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',
+        "mail": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',
         "lotus": '<path d="M12 4c2.7 3.3 2.7 8 0 13.3C9.3 12 9.3 7.3 12 4z"/><path d="M12 17.3c-4-.7-7.3-4-8-8 4 .7 6.7 3.3 8 8z"/><path d="M12 17.3c4-.7 7.3-4 8-8-4 .7-6.7 3.3-8 8z"/><path d="M4 20h16"/>',
     }
     return (f'<svg class="ic" width="{size}" height="{size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" '
@@ -355,7 +358,9 @@ def shell(t, rel, home_rel, other_href, active, books, content):
 <header class="topbar">{brand}{lang_switch}</header>
 <main id="main" class="content">
 {content}
-<footer class="site-footer"><p>{t['footer1']}</p><p class="namo">{t['footer2']}</p></footer>
+<footer class="site-footer">
+<p class="contact">{icon('mail', 20)}<span>{t['contact']} <a href="mailto:{EMAIL}?subject={quote(t['contact_subject'])}">{EMAIL}</a></span></p>
+<p>{t['footer1']}</p><p class="namo">{t['footer2']}</p></footer>
 </main>
 </div>
 <nav class="tabbar" aria-label="{t['menu']}">{tabs}</nav>
@@ -567,6 +572,10 @@ def main():
                     'margin:0 0 6px;font-size:14px;font-weight:600;color:var(--accent);text-decoration:none">'
                     f'← {SITE}</a>')
             page = page.replace('<div class="header-top">', back + '\n  <div class="header-top">', 1)
+            contact = (f'<p style="max-width:720px;margin:24px auto 72px;padding:0 16px;text-align:center;font-size:14px;color:var(--muted)">'
+                       f'{T["vi"]["contact"]} <a href="mailto:{EMAIL}?subject={quote(T["vi"]["contact_subject"])}" '
+                       f'style="color:var(--accent)">{EMAIL}</a></p>\n</main>')
+            page = page.replace('</main>', contact, 1)
             (OUT / "kinh" / b["slug"] / "nghe" / "index.html").write_text(page, encoding="utf8")
             b["listen"] = True
         a6 = bdir / "print-A6.pdf"
