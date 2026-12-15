@@ -102,8 +102,18 @@ def runs_html(p):
 
 
 def para_images(p, rels):
-    ids = re.findall(r'r:embed="([^"]+)"', p._p.xml)
-    return [rels[i] for i in ids if i in rels]
+    xml = p.xml if hasattr(p, "xml") and isinstance(p.xml, str) else p._p.xml
+    ids = re.findall(r'r:embed="([^"]+)"', xml)
+    sizes = [round(int(c) / 9525) for c in re.findall(r'<wp:extent cx="(\d+)"', xml)]
+    out = []
+    for k, i in enumerate(ids):
+        if i in rels:
+            IMG_W[rels[i]] = sizes[k] if k < len(sizes) else None
+            out.append(rels[i])
+    return out
+
+
+IMG_W = {}
 
 
 def parse_book(path, skip_images):
@@ -119,7 +129,13 @@ def parse_book(path, skip_images):
                 names.append((c[1], c[2]))
     sections, cur, started = [], None, False
     ch = 0
-    for p in d.paragraphs:
+    for p in d.iter_inner_content():
+        if isinstance(p, docx.table.Table):
+            if started and cur is not None:
+                for im in para_images(p._tbl, rels):
+                    if im not in skip_images:
+                        cur["blocks"].append(("img", im))
+            continue
         text = p.text.strip()
         imgs = [i for i in para_images(p, rels) if i not in skip_images]
         if not text and not imgs:
@@ -174,11 +190,72 @@ def parse_book(path, skip_images):
 
 # ---------------------------------------------------------------- PDFs
 
-def make_pdfs(bdir, slug, outdir):
+def image_page(blob, w, h):
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(blob)).convert("RGB")
+    r = w / h
+    iw, ih = im.size
+    if iw / ih > r:
+        nw = int(ih * r); im = im.crop(((iw - nw) // 2, 0, (iw - nw) // 2 + nw, ih))
+    else:
+        nh = int(iw / r); im = im.crop((0, (ih - nh) // 2, iw, (ih - nh) // 2 + nh))
+    buf = io.BytesIO(); im.save(buf, "PDF", resolution=im.size[0] / (w / 72)); buf.seek(0)
+    p = pypdf.PdfReader(buf).pages[0]; p.scale_to(w, h)
+    return p
+
+
+def fit_tables(src, dst):
+    """Copy the .docx, shrinking any table wider than the text area so it stays on the page."""
+    import zipfile
+    with zipfile.ZipFile(src) as zi, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zo:
+        for item in zi.infolist():
+            data = zi.read(item.filename)
+            if item.filename == "word/document.xml":
+                x = data.decode("utf8")
+                pg = re.search(r'<w:pgSz[^>]*w:w="(\d+)"', x)
+                mg = re.search(r'<w:pgMar[^>]*>', x)
+                if pg and mg:
+                    left = int(re.search(r'w:left="(\d+)"', mg.group(0)).group(1))
+                    right = int(re.search(r'w:right="(\d+)"', mg.group(0)).group(1))
+                    tw = int(pg.group(1)) - left - right
+                    def fix(m):
+                        w = float(m.group(1))
+                        return f'<w:tblW w:w="{tw}" w:type="dxa"/>' if w > tw else m.group(0)
+                    x = re.sub(r'<w:tblW w:w="([\d.]+)" w:type="dxa"/>', fix, x)
+                    x = re.sub(r'<w:gridCol w:w="(\d+)"/>', lambda m: f'<w:gridCol w:w="{min(int(m.group(1)), tw)}"/>', x)
+                    x = re.sub(r'<w:tcW w:w="([\d.]+)" w:type="dxa"/>', lambda m: f'<w:tcW w:w="{min(int(float(m.group(1))), tw)}" w:type="dxa"/>', x)
+                data = x.encode("utf8")
+            zo.writestr(item, data)
+
+
+def make_pdfs(bdir, slug, outdir, cover_pages=None, images=None):
     a5 = bdir / "print-A5.pdf"
     if not a5.exists():
-        subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", str(bdir), str(bdir / "book.docx")], check=True)
-        (bdir / "book.pdf").rename(a5)
+        # LibreOffice places full-page cover pictures badly, so the first and last
+        # pages can be swapped for the cover images named in books.json.
+        tmp = Path("/tmp") / f"{slug}-build"
+        tmp.mkdir(exist_ok=True)
+        fitted = tmp / "book.docx"
+        fit_tables(bdir / "book.docx", fitted)
+        subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", str(tmp), str(fitted)], check=True)
+        raw = tmp / "book.pdf"
+        src = pypdf.PdfReader(str(raw))
+        w0, h0 = float(src.pages[0].mediabox.width), float(src.pages[0].mediabox.height)
+        cp = cover_pages or {}
+        wr = pypdf.PdfWriter()
+        pages = list(src.pages)
+        for i, p in enumerate(pages):
+            if i == 0 and cp.get("first"):
+                wr.add_page(image_page(images[cp["first"]], w0, h0))
+            elif i == len(pages) - 1 and cp.get("last"):
+                wr.add_page(image_page(images[cp["last"]], w0, h0))
+            else:
+                wr.add_page(p)
+        wr.compress_identical_objects()
+        with open(a5, "wb") as f:
+            wr.write(f)
+        raw.unlink()
     outdir.mkdir(parents=True, exist_ok=True)
     dst5 = outdir / f"{slug}-A5.pdf"
     shutil.copy(a5, dst5)
@@ -323,7 +400,9 @@ def reader_page(t, b, sections, rel, home_rel, other_href):
         bl = []
         for kind, h in s["blocks"]:
             if kind == "img":
-                bl.append(f'<figure><img src="img/{h}" alt="" loading="lazy"></figure>')
+                wpx = IMG_W.get(h)
+                style = f' style="width: {wpx}px"' if wpx else ""
+                bl.append(f'<figure><img src="img/{h}" alt="" loading="lazy"{style}></figure>')
             elif kind == "verse":
                 bl.append(f'<p class="verse">{h}</p>')
             elif kind == "h3":
@@ -387,9 +466,9 @@ def main():
     (OUT / ".nojekyll").write_text("")
     for b in books:
         bdir = ROOT / "books" / b["slug"]
-        a5, a4, pages, s5, s4 = make_pdfs(bdir, b["slug"], OUT / "tai-ve")
-        b.update(pdf_a5=a5, pdf_a4=a4, pages=pages, size_a5=fmt_mb(s5), size_a4=fmt_mb(s4))
         sections, images = parse_book(bdir / "book.docx", set(b.get("skip_images", [])))
+        a5, a4, pages, s5, s4 = make_pdfs(bdir, b["slug"], OUT / "tai-ve", b.get("cover_pages"), images)
+        b.update(pdf_a5=a5, pdf_a4=a4, pages=pages, size_a5=fmt_mb(s5), size_a4=fmt_mb(s4))
         vi_dir = OUT / "kinh" / b["slug"]
         en_dir = OUT / "en" / "kinh" / b["slug"]
         for dd in (vi_dir / "img", en_dir / "img"):

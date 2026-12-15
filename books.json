@@ -10,6 +10,13 @@
     "description_vi": "Bộ kinh căn bản của pháp môn Tịnh Độ, tuyên dương bốn mươi tám đại nguyện của Đức Phật A-di-đà và cảnh giới trang nghiêm thanh tịnh của thế giới Tây Phương Cực Lạc.",
     "description_en": "The foundational sutra of Pure Land Buddhism. It tells of Amitabha Buddha's forty-eight great vows and describes the adorned, pure realm of the Western Land of Bliss.",
     "language": "vi",
-    "skip_images": ["image3.jpg", "image4.jpg"]
+    "skip_images": [
+      "image1.jpg",
+      "image3.jpg"
+    ],
+    "cover_pages": {
+      "first": "image1.jpg",
+      "last": "image3.jpg"
+    }
   }
 ]
