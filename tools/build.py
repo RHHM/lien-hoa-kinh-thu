@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs"
 SITE = "Pháp Thí Lưu Thông"
 EMAIL = "phapthiluuthong@gmail.com"
-URL_RE = re.compile(r'(?<![">=])(https?://[^\s<"]+[^\s<".,;:)])')
+URL_RE = re.compile(r'(?<!["=])(https?://[^\s<"]+[^\s<".,;:)])')
 
 T = {
     "vi": dict(
