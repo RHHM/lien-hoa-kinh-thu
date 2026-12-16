@@ -20,7 +20,7 @@ The live site is served by GitHub Pages from the `docs/` folder.
    ```
 
 The build reads the Word file to make the online reader (chapters are found from centred, bold, all-caps headings) and makes the A4 large-print PDF from the A5 PDF.
-If the book folder has its own `print-A4.pdf`, that file is used for the A4 download instead. If it has a `print-A6.pdf`, an A6 pocket-size download is added too.
+If the book folder has `print-A4.docx` or `print-A6.docx`, those Word files are turned into the A4 and A6 downloads the same way.
 
 If the book folder has a `listen.html`, it is published at `kinh/<slug>/nghe/` unchanged, and a "Nghe đọc kinh" button links to it.
 

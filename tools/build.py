@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs"
 SITE = "Pháp Thí Lưu Thông"
 EMAIL = "phapthiluuthong@gmail.com"
+URL_RE = re.compile(r'(?<![">=])(https?://[^\s<"]+[^\s<".,;:)])')
 
 T = {
     "vi": dict(
@@ -196,7 +197,7 @@ def parse_book(path, skip_images):
             cur["blocks"].append(("sign", runs_html(p)))
         elif al == WD_ALIGN_PARAGRAPH.CENTER:
             cur["blocks"].append(("center", runs_html(p)))
-        elif bold and al is None:
+        elif bold and al in (None, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.JUSTIFY) and "\n" not in p.text and len(text) < 200:
             cur["blocks"].append(("h3", e(text)))
         else:
             cls = "li" if p.style.name.lower().startswith("list") or text.startswith("•") else "p"
@@ -250,33 +251,52 @@ def fit_tables(src, dst):
             zo.writestr(item, data)
 
 
+def docx_to_pdf(src_docx, out_pdf, slug, cover_pages=None):
+    """Convert a Word book to PDF with LibreOffice.
+
+    LibreOffice places full-page cover pictures badly, so the first and last
+    pages can be swapped for the cover images named in books.json.
+    """
+    import zipfile
+    tmp = Path("/tmp") / f"{slug}-build"
+    tmp.mkdir(exist_ok=True)
+    fitted = tmp / "book.docx"
+    fit_tables(src_docx, fitted)
+    subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", str(tmp), str(fitted)], check=True)
+    raw = tmp / "book.pdf"
+    src = pypdf.PdfReader(str(raw))
+    w0, h0 = float(src.pages[0].mediabox.width), float(src.pages[0].mediabox.height)
+    cp = cover_pages or {}
+    with zipfile.ZipFile(src_docx) as z:
+        media = {n.rsplit("/", 1)[-1]: z.read(n) for n in z.namelist() if n.startswith("word/media/")}
+    wr = pypdf.PdfWriter()
+    pages = list(src.pages)
+    for i, p in enumerate(pages):
+        if i == 0 and cp.get("first") in media:
+            wr.add_page(image_page(media[cp["first"]], w0, h0))
+        elif i == len(pages) - 1 and cp.get("last") in media:
+            wr.add_page(image_page(media[cp["last"]], w0, h0))
+        else:
+            wr.add_page(p)
+    wr.compress_identical_objects()
+    with open(out_pdf, "wb") as f:
+        wr.write(f)
+    raw.unlink()
+
+
+def stale(out, src):
+    return src.exists() and (not out.exists() or out.stat().st_mtime < src.stat().st_mtime)
+
+
 def make_pdfs(bdir, slug, outdir, cover_pages=None, images=None):
+    # Each paper size comes from its own Word file when there is one:
+    # book.docx (A5, also used for the online reader), print-A4.docx, print-A6.docx.
     a5 = bdir / "print-A5.pdf"
-    if not a5.exists():
-        # LibreOffice places full-page cover pictures badly, so the first and last
-        # pages can be swapped for the cover images named in books.json.
-        tmp = Path("/tmp") / f"{slug}-build"
-        tmp.mkdir(exist_ok=True)
-        fitted = tmp / "book.docx"
-        fit_tables(bdir / "book.docx", fitted)
-        subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", str(tmp), str(fitted)], check=True)
-        raw = tmp / "book.pdf"
-        src = pypdf.PdfReader(str(raw))
-        w0, h0 = float(src.pages[0].mediabox.width), float(src.pages[0].mediabox.height)
-        cp = cover_pages or {}
-        wr = pypdf.PdfWriter()
-        pages = list(src.pages)
-        for i, p in enumerate(pages):
-            if i == 0 and cp.get("first"):
-                wr.add_page(image_page(images[cp["first"]], w0, h0))
-            elif i == len(pages) - 1 and cp.get("last"):
-                wr.add_page(image_page(images[cp["last"]], w0, h0))
-            else:
-                wr.add_page(p)
-        wr.compress_identical_objects()
-        with open(a5, "wb") as f:
-            wr.write(f)
-        raw.unlink()
+    if stale(a5, bdir / "book.docx"):
+        docx_to_pdf(bdir / "book.docx", a5, slug, cover_pages)
+    for size in ("A4", "A6"):
+        if stale(bdir / f"print-{size}.pdf", bdir / f"print-{size}.docx"):
+            docx_to_pdf(bdir / f"print-{size}.docx", bdir / f"print-{size}.pdf", slug, cover_pages)
     outdir.mkdir(parents=True, exist_ok=True)
     dst5 = outdir / f"{slug}-A5.pdf"
     shutil.copy(a5, dst5)
@@ -483,6 +503,8 @@ def reader_page(t, b, sections, rel, home_rel, other_href, books, translated=Fal
     for s in sections:
         bl = []
         for kind, h in s["blocks"]:
+            if kind != "img":
+                h = URL_RE.sub(r'<a href="\1">\1</a>', h)
             if kind == "img":
                 wpx = IMG_W.get(h)
                 style = f' style="width: {wpx}px"' if wpx else ""
