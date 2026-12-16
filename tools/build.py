@@ -291,11 +291,18 @@ def stale(out, src):
 def make_pdfs(bdir, slug, outdir, cover_pages=None, images=None):
     # Each paper size comes from its own Word file when there is one:
     # book.docx (A5, also used for the online reader), print-A4.docx, print-A6.docx.
+    # A PDF exported straight from Word (final-A4.pdf, final-A5.pdf, final-A6.pdf)
+    # wins over converting the Word file, because it keeps Word's exact page layout.
+    for size in ("A4", "A5", "A6"):
+        final = bdir / f"final-{size}.pdf"
+        if final.exists():
+            shutil.copy(final, bdir / f"print-{size}.pdf")
+            os.utime(bdir / f"print-{size}.pdf")
     a5 = bdir / "print-A5.pdf"
-    if stale(a5, bdir / "book.docx"):
+    if not (bdir / "final-A5.pdf").exists() and stale(a5, bdir / "book.docx"):
         docx_to_pdf(bdir / "book.docx", a5, slug, cover_pages)
     for size in ("A4", "A6"):
-        if stale(bdir / f"print-{size}.pdf", bdir / f"print-{size}.docx"):
+        if not (bdir / f"final-{size}.pdf").exists() and stale(bdir / f"print-{size}.pdf", bdir / f"print-{size}.docx"):
             docx_to_pdf(bdir / f"print-{size}.docx", bdir / f"print-{size}.pdf", slug, cover_pages)
     outdir.mkdir(parents=True, exist_ok=True)
     dst5 = outdir / f"{slug}-A5.pdf"
