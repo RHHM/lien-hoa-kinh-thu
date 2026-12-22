@@ -34,7 +34,7 @@ T = {
         lead="Đọc trọn bộ kinh ngay trên trang, hoặc tải bản PDF in sẵn để in tặng ông bà, cha mẹ và người thân.",
         lead2="Pure Land scriptures, free to read online and to print for loved ones.",
         see_books="Xem kinh sách", books_eyebrow="Kinh sách", books_h2="Pháp thí gieo duyên",
-        read_online="Đọc trực tuyến", pdf_a5="Tải PDF khổ A5", pdf_a4="Tải PDF A4 chữ lớn", pdf_a6="Tải PDF A6 bỏ túi", listen="Nghe đọc kinh", contact="Nếu quý vị thấy chỗ nào trong kinh văn cần đính chính, hoặc muốn góp ý điều gì, xin hoan hỷ gửi thư về", contact_subject="Góp ý – Pháp Thí Lưu Thông",
+        read_online="Đọc trực tuyến", pdf_a5="Tải PDF khổ A5", pdf_a4="Tải PDF A4 chữ lớn", pdf_a6="Tải PDF A6 bỏ túi", pdf_b5="Tải PDF khổ B5", listen="Nghe đọc kinh", contact="Nếu quý vị thấy chỗ nào trong kinh văn cần đính chính, hoặc muốn góp ý điều gì, xin hoan hỷ gửi thư về", contact_subject="Góp ý – Pháp Thí Lưu Thông",
         free_note="Chia sẻ miễn phí. Xin không sử dụng vào mục đích kinh doanh.",
         soon="Sắp ra mắt", soon_note="Những cuốn kinh sách tiếp theo sẽ được thêm vào đây.",
         print_h2="Cách in kinh sách", print_eyebrow="Hướng dẫn in",
@@ -52,7 +52,7 @@ T = {
         lead="Read each book in full right here, or download a print-ready PDF to print for parents, grandparents and friends.",
         lead2="Kinh sách Tịnh Độ, ấn tống lưu thông.",
         see_books="See the books", books_eyebrow="Books", books_h2="A gift of the Dharma",
-        read_online="Read online", pdf_a5="Download A5 PDF", pdf_a4="Download A4 large print", pdf_a6="Download A6 pocket size", listen="Listen (Vietnamese)", contact="If you notice anything in the text that should be corrected, or would like to share a suggestion, please write to us at", contact_subject="Feedback – Pháp Thí Lưu Thông",
+        read_online="Read online", pdf_a5="Download A5 PDF", pdf_a4="Download A4 large print", pdf_a6="Download A6 pocket size", pdf_b5="Download B5 PDF", listen="Listen (Vietnamese)", contact="If you notice anything in the text that should be corrected, or would like to share a suggestion, please write to us at", contact_subject="Feedback – Pháp Thí Lưu Thông",
         free_note="Shared free of charge. Please do not use it for profit.",
         soon="Coming soon", soon_note="More books will be added here.",
         print_h2="How to print a book", print_eyebrow="Printing",
@@ -407,6 +407,15 @@ def listen_btn(t, b, rel):
 
 
 def a6_link(t, b, rel):
+    # Extra paper sizes, when the book has them: B5, then A6 pocket size.
+    out = ""
+    if b.get("pdf_b5"):
+        out += (f'<a class="link-btn" href="{rel}tai-ve/{b["pdf_b5"]}" download>{icon("download", 20)}'
+                f'{t["pdf_b5"]} <small>{b["size_b5"]}</small></a>')
+    return out + a6_only(t, b, rel)
+
+
+def a6_only(t, b, rel):
     if not b.get("pdf_a6"):
         return ""
     return (f'<a class="link-btn" href="{rel}tai-ve/{b["pdf_a6"]}" download>{icon("download", 20)}'
@@ -607,6 +616,11 @@ def main():
             page = page.replace('</main>', contact, 1)
             (OUT / "kinh" / b["slug"] / "nghe" / "index.html").write_text(page, encoding="utf8")
             b["listen"] = True
+        b5 = bdir / "final-B5.pdf"
+        if b5.exists():
+            dst = OUT / "tai-ve" / f"{b['slug']}-B5.pdf"
+            shutil.copy(b5, dst)
+            b.update(pdf_b5=dst.name, size_b5=fmt_mb(dst.stat().st_size))
         a6 = bdir / "print-A6.pdf"
         if a6.exists():
             dst6 = OUT / "tai-ve" / f"{b['slug']}-A6-bo-tui.pdf"
